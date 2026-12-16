@@ -7,7 +7,7 @@
 
 Word completion and definitions from local [StarDict](https://github.com/huzheng001/stardict-3) dictionaries.
 
-Authors: Kimi-K3🧙‍♂️, scillidan🤡
+Authors: Kimi-K3🧙, scillidan🤡
 
 - Instant case-insensitive prefix search over the dictionary's `.idx` index (pure Lua, no `sdcv` binary needed)
 - Definitions rendered as markdown in the documentation window
