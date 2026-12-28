@@ -109,6 +109,46 @@ describe("blink-cmp-stardict", function()
 		end)
 	end)
 
+	describe("dict_dirs resolution", function()
+		local sep = vim.fn.has("win32") == 1 and ";" or ":"
+		local saved_env
+
+		before_each(function()
+			saved_env = vim.env.STARDICT_DATA_DIR
+		end)
+
+		after_each(function()
+			vim.env.STARDICT_DATA_DIR = saved_env
+		end)
+
+		it("falls back to $STARDICT_DATA_DIR with multiple dirs and trimming", function()
+			local tmp1, tmp2 = vim.fn.tempname(), vim.fn.tempname()
+			write_fixture_dict(tmp1 .. "/a", "DictA", { "apple" })
+			write_fixture_dict(tmp2 .. "/b", "DictB", { "banana" })
+			vim.env.STARDICT_DATA_DIR = " " .. tmp1 .. " " .. sep .. " " .. tmp2 .. " "
+			local s = source.new({}, {})
+			assert.equals(2, #s._dicts)
+		end)
+
+		it("prefers explicit dict_dirs over $STARDICT_DATA_DIR", function()
+			local tmp1, tmp2 = vim.fn.tempname(), vim.fn.tempname()
+			write_fixture_dict(tmp1 .. "/a", "DictA", { "apple" })
+			write_fixture_dict(tmp2 .. "/b", "DictB", { "banana" })
+			vim.env.STARDICT_DATA_DIR = tmp1
+			local s = source.new({ dict_dirs = { tmp2 } }, {})
+			assert.equals(1, #s._dicts)
+			assert.equals("DictB", s._dicts[1].name)
+		end)
+
+		it("ignores blank entries in $STARDICT_DATA_DIR", function()
+			local tmp1 = vim.fn.tempname()
+			write_fixture_dict(tmp1 .. "/a", "DictA", { "apple" })
+			vim.env.STARDICT_DATA_DIR = sep .. "  " .. sep .. tmp1
+			local s = source.new({}, {})
+			assert.equals(1, #s._dicts)
+		end)
+	end)
+
 	-- ── enabled ──────────────────────────────────────────────────
 
 	describe("enabled", function()

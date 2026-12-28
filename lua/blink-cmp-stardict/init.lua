@@ -7,7 +7,7 @@ local dict = require("blink-cmp-stardict.dict")
 local format = require("blink-cmp-stardict.format")
 
 --- @class blink-cmp-stardict.Options
---- @field dict_dirs? string[] Directories scanned recursively for stardict dictionaries (default: ~/.stardict/dic, /usr/share/stardict/dic)
+--- @field dict_dirs? string[] Directories scanned recursively; defaults to $STARDICT_DATA_DIR or existing ~/.stardict/dic, /usr/share/stardict/dic
 --- @field include_dictionaries? string[] Only enable these booknames (default: all discovered)
 --- @field exclude_dictionaries? string[] Disable these booknames (wins over include)
 --- @field dictionaries? string[] Deprecated alias of include_dictionaries
@@ -21,6 +21,37 @@ local source = {}
 -- Hoisted at module load: accessing vim.lsp.protocol lazily inside a
 -- vim.system fast-event callback can trigger a failing require (E5560)
 local CompletionItemKind = vim.lsp.protocol.CompletionItemKind
+
+--- Precedence: `dict_dirs` > `$STARDICT_DATA_DIR` (path-separated list) >
+--- existing default directories. Mirrors stardict.nvim.
+--- @param dict_dirs? string[]
+--- @return string[]
+local function resolve_dict_dirs(dict_dirs)
+	if dict_dirs and #dict_dirs > 0 then
+		return dict_dirs
+	end
+
+	local env = vim.env.STARDICT_DATA_DIR
+	if env and env ~= "" then
+		local sep = vim.fn.has("win32") == 1 and ";" or ":"
+		local dirs = {}
+		for _, dir in ipairs(vim.split(env, sep, { trimempty = true })) do
+			dir = vim.trim(dir)
+			if dir ~= "" then
+				dirs[#dirs + 1] = dir
+			end
+		end
+		return dirs
+	end
+
+	local dirs = {}
+	for _, dir in ipairs({ "~/.stardict/dic", "/usr/share/stardict/dic" }) do
+		if vim.fn.isdirectory(vim.fn.expand(dir)) == 1 then
+			dirs[#dirs + 1] = dir
+		end
+	end
+	return dirs
+end
 
 --- @param opts blink-cmp-stardict.Options Configuration options
 --- @param config? blink.cmp.SourceProviderConfig
@@ -38,7 +69,7 @@ function source.new(opts, config)
 	})
 	self._provider_config = config or {}
 
-	local dirs = self.opts.dict_dirs or {}
+	local dirs = resolve_dict_dirs(self.opts.dict_dirs)
 	self._dicts = dict.discover(dirs, {
 		include = self.opts.include_dictionaries or self.opts.dictionaries,
 		exclude = self.opts.exclude_dictionaries,

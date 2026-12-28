@@ -39,10 +39,12 @@ Using [lazy.nvim](https://github.com/folke/lazy.nvim):
 					module = "blink-cmp-stardict",
 					opts = {
 						-- Default options
+						-- Empty = auto: $STARDICT_DATA_DIR (paths separated by `;` on Windows, `:` elsewhere),
+						-- else existing ~/.stardict/dic and /usr/share/stardict/dic.
 						-- Multiple paths supported. Set it for your platform/install method:
 						--   Linux: ~/.stardict/dic, /usr/share/stardict/dic
 						--   Windows: custom path with your dictionaries
-						dict_dirs = {}, -- Required
+						dict_dirs = {}, -- Optional
 						include_dictionaries = {}, -- e.g. "CC-CEDICT", "WordNet"
 						exclude_dictionaries = {}, -- e.g. "GCIDE"
 						ansi_colors = true,
